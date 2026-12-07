@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>微信草稿</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="mark" aria-hidden="true">稿</span>微信草稿</a>
+    <nav aria-label="设置导航">
+      <a href="#overview">运行工作台</a>
+      <a href="#wechat">微信公众号</a>
+      <a href="#writing">AI 写作</a>
+      <a href="#models">AI 模型</a>
+      <a href="#schedule">定时任务</a>
+    </nav>
+  </aside>
+  <main id="overview">
+    <header class="heading">
+      <div><h1>微信草稿工作台</h1><p>撰写或导入文稿，预览后送入微信公众号草稿箱。</p></div>
+      <button type="button" id="save" class="primary" disabled>保存全部设置</button>
+    </header>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <section class="card operations" aria-labelledby="job-heading">
+      <div class="card-head"><div><h2 id="job-heading">草稿任务</h2><p id="job">正在读取运行状态…</p></div><button type="button" id="refresh" disabled>刷新状态</button></div>
+      <div class="actions"><button type="button" data-run="preview" disabled>AI 生成预览</button><button class="primary" type="button" data-run="send" disabled>将预览送到草稿箱</button><button type="button" data-run="draft" disabled>生成并送稿</button></div>
+      <details id="import-editor" class="import-editor">
+        <summary>导入现成文稿</summary>
+        <label>文章标题<input id="import-title" maxlength="120" placeholder="也可从 Markdown 的一级标题读取"></label>
+        <label>正文<textarea id="import-body" rows="6" maxlength="16000" placeholder="粘贴 DSH 对话或编辑器里的 Markdown 文稿"></textarea></label>
+        <label>原文地址<input id="import-url" type="url" placeholder="选填，https://example.com/article"></label>
+        <button type="button" id="import-draft" disabled>导入并预览</button>
+      </details>
+      <p id="last-draft" class="muted" hidden></p>
+      <div id="pending" class="message" hidden><p id="pending-text"></p><div class="actions"><button type="button" data-found="true">已在微信看到草稿</button><button type="button" data-found="false">已核对，微信未收到</button></div></div>
+      <div id="preview" class="preview" hidden></div>
+    </section>
+    <form id="settings" autocomplete="off">
+      <fieldset id="fields" disabled>
+        <section class="card" id="writing" aria-labelledby="writing-heading">
+          <div class="card-head"><div><h2 id="writing-heading">AI 写作</h2><p>自行设定文章的主题、材料和写作要求。</p></div></div>
+          <label>写作方式<select name="mode"><option value="write">直接写作</option><option value="feed">基于订阅写作</option></select></label>
+          <div class="cols">
+            <label>写作任务<textarea name="topic" rows="3" maxlength="2000" placeholder="例如 写一篇面向新员工的入职指南"></textarea></label>
+            <label>目标读者<textarea name="audience" rows="3" maxlength="300" placeholder="例如 第一次参加活动的读者"></textarea></label>
+          </div>
+          <label>写作要求<textarea name="guidance" rows="4" maxlength="4000" placeholder="例如 用访谈体、控制在 800 字内，结尾给出参与方式"></textarea></label>
+          <label>参考材料<textarea name="materials" rows="5" maxlength="18000" placeholder="选填。可粘贴活动资料、背景信息或已有大纲。"></textarea></label>
+          <div id="feed-settings" hidden>
+            <label>RSS 或 Atom 订阅地址<textarea name="feeds" rows="4" maxlength="6000" spellcheck="false" placeholder="每行填一个公开订阅地址，最多 12 个"></textarea></label>
+            <div class="cols compact">
+              <label>时效窗口（小时）<input name="hours" type="number" min="6" max="168" required></label>
+              <label>每次最多篇数<input name="articles" type="number" min="1" max="8" required></label>
+            </div>
+            <button type="button" data-test="feeds">测试订阅</button>
+          </div>
+        </section>
+        <section class="card" id="models" aria-labelledby="model-heading">
+          <div class="card-head"><div><h2 id="model-heading">AI 模型</h2><p>使用 Chat Completions 兼容服务。<a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">创建 DeepSeek API Key</a></p></div><button type="button" data-test="model">测试当前模型</button></div>
+          <div id="model-list"></div>
+          <button type="button" id="add-model">添加模型</button>
+        </section>
+        <section class="card" id="wechat" aria-labelledby="wechat-heading">
+          <div class="card-head"><div><h2 id="wechat-heading">微信公众号</h2><p>在<a href="https://mp.weixin.qq.com/" target="_blank" rel="noopener noreferrer">微信公众平台</a>查看开发者 ID、密钥和 IP 白名单。</p></div><button type="button" data-test="wechat">测试微信连接</button></div>
+          <div class="cols">
+            <label>AppID<input name="appId" maxlength="100" spellcheck="false"></label>
+            <label>AppSecret<input name="appSecret" type="password" maxlength="500" autocomplete="new-password"></label>
+          </div>
+          <label class="check"><input name="clearAppSecret" type="checkbox">清除已保存的 AppSecret</label>
+          <div class="cols">
+            <label>永久封面媒体 ID<input name="coverMediaId" maxlength="200" placeholder="留空时使用通用封面" spellcheck="false"></label>
+            <label>留言设置<select name="comments"><option value="all">允许所有人留言</option><option value="fans">仅关注用户可以留言</option><option value="off">关闭留言</option></select></label>
+          </div>
+        </section>
+        <section class="card" id="schedule" aria-labelledby="schedule-heading">
+          <div class="card-head"><div><h2 id="schedule-heading">定时任务</h2><p>在 Harness 运行期间，按已保存的写作设置生成并送稿。</p></div></div>
+          <label class="check"><input name="scheduled" type="checkbox">每天自动生成并送稿</label>
+          <div class="cols compact">
+            <label>运行时间<input name="time" type="time" required></label>
+            <label>时区<input name="timezone" required maxlength="80" placeholder="Asia/Shanghai"></label>
+          </div>
+        </section>
+      </fieldset>
+    </form>
+  </main>
+  <template id="model-template">
+    <div class="model">
+      <div class="model-head"><label class="check"><input type="radio" name="active-model">用作当前模型</label><button type="button" class="remove">移除</button></div>
+      <div class="cols">
+        <label>备注<input data-field="label" maxlength="80" placeholder="例如 DeepSeek"></label>
+        <label>模型名称<input data-field="name" maxlength="120" required placeholder="服务商提供的模型 ID"></label>
+        <label>API 基础地址<input data-field="base" type="url" maxlength="600" required placeholder="https://api.deepseek.com"></label>
+        <label>API Key<input data-field="key" type="password" maxlength="2000" autocomplete="new-password"></label>
+      </div>
+      <label class="check"><input data-field="clearKey" type="checkbox">清除该模型已保存的 Key</label>
+    </div>
+  </template>
+</body>
+</html>
